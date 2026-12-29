@@ -1,4 +1,4 @@
-'Il problema che ci siamo posti nella lezione 14-12 era quello di implementare una funzione che potesse comunicare con l'esterno condividendo un array''
+/*Il problema che ci siamo posti nella lezione 14-12 era quello di implementare una funzione che potesse comunicare con l'esterno condividendo un array */
  
 // Ci sono delle negoziazioni da fare con il sistema operativo per quanto riguarda la gestione della memoria e la sincronizzazione tra i thread
     // che accedono all'array condiviso. In particolare, dobbiamo assicurarci che l'accesso all'array sia thread-safe, evitando condizioni di race
@@ -24,8 +24,8 @@ float *calcolo_pi( int );
 char *up_case(char*);
 
 
-
-float *calcolo_pi_bad( int n ){ // non va bene perché l'array a è creato nella funzione, quindi è memoria locale, quindi è nello stack, quella memoria utilizzata per memorizzare i vari ambienti delle funzioni, quando la funzione viene chiusa quella memoria viene liberata e insieme a lei viene liberata la memoria per le variabili locali. 
+// non va bene perché l'array a è creato nella funzione, quindi è memoria locale, quella memoria utilizzata per memorizzare i vari ambienti delle funzioni, quando la funzione viene chiusa quella memoria viene liberata e insieme a lei viene liberata la memoria per le variabili locali.
+float *calcolo_pi_bad( int n ){
     int n_c = 0;
     float x, y, pi;
 
@@ -46,10 +46,10 @@ float *calcolo_pi_bad( int n ){ // non va bene perché l'array a è creato nella
         cont += 1;
     }
 
-    return a; // non va bene, è memoria locale
+    return a;
 }
 
-float calcolo_pi_a( int n, float *a ){ // va bene perché l'array a è creato nel main, quindi è memoria globale, quindi è nello heap, quella memoria utilizzata per memorizzare le variabili globali e statiche, quando la funzione viene chiusa quella memoria non viene liberata e insieme a lei non viene liberata la memoria per le variabili locali.
+float calcolo_pi_a( int n, float *a ){  // va bene perché l'array a è creato nel main, quindi si trova nello stack e quando la funzione viene chiusa quella memoria non viene liberata e insieme a lei non viene liberata la memoria per le variabili locali. VLA (Variable Length Array) è una variabile locale automatica, normalmente nello stack.
     int n_c = 0;
     float x, y, pi;
 
@@ -143,7 +143,7 @@ int main0(){
 // Stringhe in C ---
 // In C non esiste un tipo stringa come in altri linguaggi, ma possiamo usare gli array di caratteri per rappresentare le stringhe. Una stringa è un array di caratteri terminato dal carattere speciale '\0' (null terminator).
     // In C non esiste il tipo stringa, ma il tipo carattere, char. In Python esiste il tipo stringa e non quello carattere.
-// I caratteri sono degli interi piccoli, da 0 a 128. Possiamo usarli sia come interi e fare operazioni su interi, oppure interpretarli come caratteri con i loro corrispettivi ASCII. Ad esempio, il carattere 'A' ha il valore 65, 'B' ha il valore 66, e così via. Possiamo fare operazioni aritmetiche sui caratteri, come sommare o sottrarre valori interi per ottenere altri caratteri.
+// I caratteri sono degli interi piccoli, da 0 a 127. Possiamo usarli sia come interi e fare operazioni su interi, oppure interpretarli come caratteri con i loro corrispettivi ASCII. Ad esempio, il carattere 'A' ha il valore 65, 'B' ha il valore 66, e così via. Possiamo fare operazioni aritmetiche sui caratteri, come sommare o sottrarre valori interi per ottenere altri caratteri.
 
 // Vogliamo assegnare un valore attraverso un carattere della tastiera A=65.
 int main1(){
@@ -170,8 +170,15 @@ int main1(){
     // costo lineare nella lunghezza di s
 
     s[4] = '4';
-    s[10] = 'g';
-    printf("len(s) vale %ld\n", strlen(s)); // len(s) vale 11, perché strlen() conta i caratteri fino al carattere di fine stringa \0, quindi conta anche il carattere 'g' che si trova dopo il carattere di fine stringa \0. %ld perché strlen() restituisce un valore di tipo size_t, che è un intero senza segno, quindi dobbiamo usare %ld per stampare un intero senza segno.
+    s[10] = 'g';    // s[10] è il carattere di fine stringa \0 che stiamo sostituendo con il carattere 'g', quindi la stringa non è più terminata dal carattere di fine stringa \0, e strlen() continuerà a contare i caratteri fino a quando non trova un altro carattere di fine stringa \0.
+    printf("len(s) vale %ld\n", strlen(s));
+    
+    // s[10] contiene il terminatore '\0'; sostituendolo con 'g', la stringa memorizzata in s non è più correttamente terminata.
+    // strlen(s) continuerà a leggere oltre la dimensione dell’array alla ricerca del primo '\0' successivo. Questo è comportamento indefinito, perché potrebbe leggere memoria non valida o trovare casualmente un byte zero.
+    // Non è detto che restituisca 11 o altro valore prevedibile. Con il byte successivo inizialmente zero potrebbe restituire 11, ma non è garantito. 
+    
+    // %ld perché strlen() restituisce un valore di tipo size_t, che è un intero senza segno, dobbiamo usare %ld per stampare un intero senza segno.
+   
     /* 11 è giusto, ma concettualmente sbagliato per la convenzione che ci siamo dati, perché la stringa è terminata dal carattere di fine stringa \0, quindi tutto quello che viene dopo non fa parte della stringa.
     Costo lineare nella lunghezza della stringa, non dell array, perché la stringa è terminata dal carattere di fine stringa \0, quindi strlen() si ferma al primo carattere di fine stringa \0 che trova.
     Una stringa vuota è una stringa che contiene solo il carattere di fine stringa \0, è un array char in cui il primo carattere in posizone 0 è il carattere di fine stringa \0. */
@@ -182,15 +189,15 @@ int main1(){
     
 // Esercizio: scriviamo una funzione che prende in input una stringa e trasforma tutti i caratteri minuscoli in maiuscoli, restituendo una nuova stringa. La funzione deve allocare la memoria per la nuova stringa nello heap, quindi dobbiamo usare malloc() per allocare la memoria e free() per liberarla quando non ci serve più.
 
-    char misti[] = "Programmazione in C"; // array di caratteri, hanno dimensione sufficiente per contenere la stringa e il carattere di fine stringa '\0' che viene aggiunto automaticamente dal compilatore. Quindi misti ha dimensione 22, non 21.
+    char misti[] = "Programmazione in C"; // array di caratteri, hanno dimensione sufficiente per contenere la stringa e il carattere di fine stringa '\0' che viene aggiunto automaticamente dal compilatore. Quindi misti ha dimensione 19+1(carattere di fine stringa)=20.
 
     char *maiuscole = up_case(misti); // la funzione up_case() restituisce un puntatore alla nuova stringa allocata nello heap, quindi dobbiamo usare un puntatore per memorizzare l'indirizzo della nuova stringa.
     printf("%s\n", maiuscole); // stampa la nuova stringa in maiuscolo (Programmazione in C -> PROGRAMMAZIONE IN C)
 
 }
 
-char *up_case(char *a){ // upper(char a[])
-  //int n = sizeof(a); NO! perché sizeof(a) restituisce la dimensione del puntatore a, non della stringa a. Quindi dobbiamo usare strlen(a) per ottenere la lunghezza della stringa a.
+char *up_case(char *a){     // upper(char a[])
+// int n = sizeof(a); NO! perché sizeof(a) restituisce la dimensione del puntatore a, non della stringa a. Quindi dobbiamo usare strlen(a) per ottenere la lunghezza della stringa a.
     int n = strlen(a);
     char c;
     
@@ -201,8 +208,8 @@ char *up_case(char *a){ // upper(char a[])
         return NULL;
 
     int i = 0;
-    //while( a[i] != '\0' ){ // OK!!        Perché a[i] != '\0' è una condizione che si verifica fino a quando non incontriamo il carattere di fine stringa '\0', quindi scorre tutta la stringa. Ma è inefficiente perché dobbiamo scorrere tutta la stringa per trovare il carattere di fine stringa '\0', quindi costo lineare nella lunghezza della stringa.
-    //while( i < strlen(a) ){ // NOOO!      inefficiente perché ogni volta che viene valutata la condizione i < strlen(a) viene calcolata la lunghezza della stringa a, quindi costo lineare nella lunghezza della stringa. Quindi il ciclo while() ha costo quadratico nella lunghezza della stringa.
+    //while( a[i] != '\0' ){ // OK!!        Perché a[i] != '\0' è una condizione che si verifica fino a quando non incontriamo il carattere di fine stringa '\0', scorre tutta la stringa. Inefficiente, costo lineare nella lunghezza della stringa.
+    //while( i < strlen(a) ){ // NOOO!      Inefficiente perché ogni volta che viene valutata la condizione i < strlen(a) viene calcolata la lunghezza della stringa a. Può essere quadratico perché ricalcola la lunghezza ad ogni iterazione.
     while( i < n ){ /// OK!!!!              Perché la condizione i < n è vera fino a quando non abbiamo scansionato tutta la stringa, quindi scorre tutta la stringa. Differisce dagli altri due cicli perché non dobbiamo scorrere tutta la stringa per trovare il carattere di fine stringa '\0', quindi costo lineare nella lunghezza della stringa.
         if(a[i] >= 'a' && a[i] <= 'z'){   // se il carattere è minuscolo, lo trasformo in maiuscolo
             c = 'A' + a[i] - 'a';       // trasformo il carattere minuscolo in maiuscolo, perché la differenza tra il valore ASCII di 'A' e 'a' è 32, quindi aggiungendo 32 al valore ASCII di un carattere minuscolo otteniamo il valore ASCII del corrispondente carattere maiuscolo.
